@@ -1,23 +1,15 @@
-import storageService from './storageService';
-
-const delay = (ms = 250) => new Promise(resolve => setTimeout(resolve, ms));
+import apiClient from './apiClient';
 
 export const profileService = {
-  /**
-   * Get user profile from persistent storage
-   */
   async get() {
-    await delay(150);
-    return storageService.getProfile();
+    const { data } = await apiClient.get('/profile/');
+    return data.profile || data;
   },
 
-  /**
-   * Save user profile changes
-   */
   async update(data) {
-    await delay(250);
-    return storageService.saveProfile(data);
-  }
+    const response = (await apiClient.patch('/profile/', data)).data;
+    return response.profile || response;
+  },
 };
 
 export default profileService;

@@ -15,6 +15,7 @@ class VoiceService {
     this.recognition = null;
     this.isListening = false;
     this.synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    this.audioEnabled = typeof window === 'undefined' || localStorage.getItem('swasthya_audio_enabled') !== 'false';
     this.initSpeechRecognition();
   }
 
@@ -42,6 +43,18 @@ class VoiceService {
    */
   isSynthesisSupported() {
     return !!(typeof window !== 'undefined' && window.speechSynthesis);
+  }
+
+  setAudioEnabled(enabled) {
+    this.audioEnabled = Boolean(enabled);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('swasthya_audio_enabled', String(this.audioEnabled));
+    }
+    if (!this.audioEnabled) this.stopSpeaking();
+  }
+
+  isAudioEnabled() {
+    return this.audioEnabled;
   }
 
   /**
@@ -122,7 +135,7 @@ class VoiceService {
    * @param {function} onEnd - Finish callback
    */
   speak(text, lang = 'en', onStart, onEnd) {
-    if (!this.isSynthesisSupported() || !text) {
+    if (!this.audioEnabled || !this.isSynthesisSupported() || !text) {
       if (onEnd) onEnd();
       return;
     }
@@ -145,9 +158,26 @@ class VoiceService {
     utterance.rate = 0.95; // Slightly calmer speaking rate for rural clarity
     utterance.pitch = 1.0;
 
-    // Pick best matching native voice if available
     const voices = this.synth.getVoices();
-    const matchedVoice = voices.find(v => v.lang === targetLocale || v.lang.startsWith(targetLocale.split('-')[0]));
+    const langPrefix = targetLocale.split('-')[0].toLowerCase();
+    const sameLanguageVoice = voices.find((voice) => {
+      const voiceLang = (voice.lang || '').toLowerCase();
+      return voiceLang === targetLocale.toLowerCase() || voiceLang.startsWith(langPrefix);
+    });
+
+    const nativeLanguageVoice = sameLanguageVoice || voices.find((voice) => {
+      const voiceLang = (voice.lang || '').toLowerCase();
+      if (lang === 'te') return voiceLang.includes('te-') || voiceLang.includes('telugu');
+      if (lang === 'hi') return voiceLang.includes('hi-') || voiceLang.includes('hindi');
+      return voiceLang.includes('en-') || voiceLang.includes('english');
+    });
+
+    const nonEnglishVoice = lang !== 'en' ? voices.find((voice) => {
+      const voiceLang = (voice.lang || '').toLowerCase();
+      return !voiceLang.startsWith('en');
+    }) : null;
+
+    const matchedVoice = nativeLanguageVoice || nonEnglishVoice || voices[0];
     if (matchedVoice) {
       utterance.voice = matchedVoice;
     }
@@ -176,4 +206,3 @@ class VoiceService {
 
 export const voiceService = new VoiceService();
 export default voiceService;
-

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Bot, 
@@ -14,11 +14,14 @@ import StatusBadge from '../common/StatusBadge';
 import Button from '../common/Button';
 import { useLanguage } from '../../context/LanguageContext';
 import aiService from '../../services/aiService';
+import voiceService from '../../services/voiceService';
 
 export const ChatMessage = ({ message, onSelectSuggestion }) => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPreparingAudio, setIsPreparingAudio] = useState(false);
+  const audioRef = useRef(null);
 
   const isUser = message.role === 'user';
 
@@ -41,22 +44,37 @@ export const ChatMessage = ({ message, onSelectSuggestion }) => {
   // AI Assistant Message Bubble
   const isRedPriority = message.priority === 'RED';
 
-  const handleToggleSpeak = () => {
+  const handleToggleSpeak = async () => {
     if (isSpeaking) {
       aiService.stopSpeaking();
+      audioRef.current = null;
       setIsSpeaking(false);
-    } else {
-      aiService.speak(
-        message.content,
-        language,
-        () => setIsSpeaking(true),
-        () => setIsSpeaking(false)
-      );
+      return;
+    }
+
+    setIsPreparingAudio(true);
+    try {
+      const audioUrl = await aiService.speakWithServer(message.content, language);
+      if (audioUrl) {
+        audioRef.current = aiService.playAudio(audioUrl, () => setIsSpeaking(true), () => setIsSpeaking(false), () => {
+          setIsSpeaking(false);
+          voiceService.speak(message.content, language);
+        });
+        return;
+      }
+
+      setIsSpeaking(true);
+      voiceService.speak(message.content, language, () => setIsSpeaking(true), () => setIsSpeaking(false));
+    } catch (error) {
+      setIsSpeaking(true);
+      voiceService.speak(message.content, language, () => setIsSpeaking(true), () => setIsSpeaking(false));
+    } finally {
+      setIsPreparingAudio(false);
     }
   };
 
   const getAudioLabel = () => {
-    return isSpeaking ? t('assistant.stopAudio') : t('assistant.listenAudio');
+    return isPreparingAudio ? 'Preparing audio...' : isSpeaking ? t('assistant.stopAudio') : t('assistant.listenAudio');
   };
 
   return (

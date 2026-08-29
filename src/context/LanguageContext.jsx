@@ -1,12 +1,21 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { strings } from '../i18n/strings';
+import { useAuth } from './AuthContext';
 
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
+  const { profile, isAuthenticated, updateProfile } = useAuth();
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem('swasthya_lang') || 'en';
   });
+  const [hasSessionOverride, setHasSessionOverride] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated && profile?.preferredLanguage && !hasSessionOverride) {
+      setLanguage(profile.preferredLanguage);
+    }
+  }, [isAuthenticated, profile?.preferredLanguage, hasSessionOverride]);
 
   useEffect(() => {
     localStorage.setItem('swasthya_lang', language);
@@ -41,7 +50,13 @@ export const LanguageProvider = ({ children }) => {
 
   const changeLanguage = (langCode) => {
     if (strings[langCode]) {
+      setHasSessionOverride(true);
       setLanguage(langCode);
+      if (isAuthenticated && profile?.preferredLanguage !== langCode) {
+        updateProfile({ preferredLanguage: langCode }).catch(() => {
+          // Local language selection remains usable if the profile request is offline.
+        });
+      }
     }
   };
 
@@ -59,4 +74,3 @@ export const useLanguage = () => {
   }
   return context;
 };
-

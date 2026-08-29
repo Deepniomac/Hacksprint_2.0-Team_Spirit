@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Bot,
@@ -9,12 +9,21 @@ import {
   BellRing,
   AlertTriangle,
   User,
-  HeartPulse
+  HeartPulse,
+  LogOut
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 
 export const NavSidebar = ({ className = '' }) => {
   const { t } = useLanguage();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   // Exactly mapped to the official 9 features
   const navItems = [
@@ -88,9 +97,20 @@ export const NavSidebar = ({ className = '' }) => {
         })}
       </nav>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t border-slate-100 bg-slate-50/70">
-        <div className="text-[11px] text-slate-500 leading-snug">
+      {/* Footer Info & Logout */}
+      <div className="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-200/60 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <LogOut className="w-4 h-4 text-slate-500" />
+            <span>{t('auth.logout')}</span>
+          </div>
+        </button>
+
+        <div className="text-[11px] text-slate-500 leading-snug px-1">
           <p className="font-bold text-slate-700">AITAM CSE Hackathon 2026</p>
           <p>Rural Health Assistant #2</p>
         </div>

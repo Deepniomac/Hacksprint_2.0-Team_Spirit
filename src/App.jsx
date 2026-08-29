@@ -1,11 +1,15 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
+import { AudioProvider } from './context/AudioContext';
+import { AuthProvider } from './context/AuthContext';
 import { UserProvider } from './context/UserContext';
 import AppLayout from './components/layout/AppLayout';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
-// Pages strictly aligned to official 9 features
 import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import AssistantPage from './pages/AssistantPage';
 import FindCarePage from './pages/FindCarePage';
@@ -20,34 +24,39 @@ import ProfilePage from './pages/ProfilePage';
 
 function App() {
   return (
-    <LanguageProvider>
-      <UserProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Landing / Welcome Screen */}
-            <Route path="/" element={<LandingPage />} />
+    <AuthProvider>
+      <LanguageProvider>
+        <AudioProvider>
+        <UserProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
-            {/* App Layout Pages with persistent navigation */}
-            <Route element={<AppLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/assistant" element={<AssistantPage />} />
-              <Route path="/find-care" element={<FindCarePage />} />
-              <Route path="/find-care/:id" element={<FacilityDetailPage />} />
-              <Route path="/appointments" element={<AppointmentsPage />} />
-              <Route path="/appointments/new" element={<NewAppointmentPage />} />
-              <Route path="/records" element={<RecordsPage />} />
-              <Route path="/records/:id" element={<RecordDetailPage />} />
-              <Route path="/reminders" element={<RemindersPage />} />
-              <Route path="/emergency" element={<EmergencyPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-            </Route>
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/assistant" element={<AssistantPage />} />
+                  <Route path="/find-care" element={<FindCarePage />} />
+                  <Route path="/find-care/:id" element={<FacilityDetailPage />} />
+                  <Route path="/appointments" element={<AppointmentsPage />} />
+                  <Route path="/appointments/new" element={<NewAppointmentPage />} />
+                  <Route path="/records" element={<RecordsPage />} />
+                  <Route path="/records/:id" element={<RecordDetailPage />} />
+                  <Route path="/reminders" element={<RemindersPage />} />
+                  <Route path="/emergency" element={<EmergencyPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                </Route>
+              </Route>
 
-            {/* Catch-all fallback */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </UserProvider>
-    </LanguageProvider>
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </UserProvider>
+        </AudioProvider>
+      </LanguageProvider>
+    </AuthProvider>
   );
 }
 

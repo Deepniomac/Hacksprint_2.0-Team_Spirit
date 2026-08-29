@@ -19,6 +19,8 @@ import DisclaimerBanner from '../components/common/DisclaimerBanner';
 import { useLanguage } from '../context/LanguageContext';
 import { useUser } from '../context/UserContext';
 import aiService from '../services/aiService';
+import { startAudioRecording } from '../services/audioRecorder';
+import voiceService from '../services/voiceService';
 
 export const AssistantPage = () => {
   const navigate = useNavigate();
@@ -43,8 +45,11 @@ export const AssistantPage = () => {
   const [inputPrompt, setInputPrompt] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [interimVoiceText, setInterimVoiceText] = useState('');
   const chatBottomRef = useRef(null);
+  const recorderRef = useRef(null);
+  const conversationIdRef = useRef(null);
 
   // Update initial message if language switches before any user chat
   useEffect(() => {
@@ -82,6 +87,7 @@ export const AssistantPage = () => {
 
     try {
       const response = await aiService.chat(query, language, messages);
+      conversationIdRef.current = response.conversationId || conversationIdRef.current;
       setMessages(prev => [...prev, response]);
     } catch (err) {
       console.error('Chat error:', err);
@@ -100,35 +106,42 @@ export const AssistantPage = () => {
     }
   };
 
-  const handleToggleListen = () => {
+  const handleToggleListen = async () => {
     if (isListening) {
-      aiService.stopListening();
       setIsListening(false);
-      if (interimVoiceText.trim()) {
-        handleSendMessage(interimVoiceText);
+      setIsAnalyzing(true);
+      try {
+        const audio = await recorderRef.current?.stop();
+        if (!audio) throw new Error('No audio was captured.');
+        const response = await aiService.voice(audio, language, conversationIdRef.current);
+        conversationIdRef.current = response.conversationId || conversationIdRef.current;
+        setMessages(prev => [
+          ...prev,
+          { id: `usr_${Date.now()}`, role: 'user', content: response.transcript, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+          response,
+        ]);
+        aiService.playAudio(response.audioUrl, () => setIsSpeaking(true), () => setIsSpeaking(false), () => {
+          setIsSpeaking(false);
+          voiceService.speak(response.content, language);
+          showToast('Audio could not be played. The reply is shown as text.', 'error');
+        });
+      } catch (error) {
+        console.error('Voice request failed:', error);
+        showToast(t('assistant.voicePermissionError'), 'error');
+      } finally {
+        recorderRef.current = null;
+        setIsAnalyzing(false);
       }
       setInterimVoiceText('');
     } else {
-      setIsListening(true);
-      setInterimVoiceText('');
-      aiService.listen(
-        language,
-        (text, isFinal) => {
-          setInterimVoiceText(text);
-          setInputPrompt(text);
-          if (isFinal) {
-            setIsListening(false);
-            handleSendMessage(text);
-          }
-        },
-        (err) => {
-          setIsListening(false);
-          showToast(t('assistant.voicePermissionError'), 'error');
-        },
-        () => {
-          setIsListening(false);
-        }
-      );
+      try {
+        aiService.stopSpeaking();
+        recorderRef.current = await startAudioRecording();
+        setIsListening(true);
+        setInterimVoiceText('');
+      } catch (error) {
+        showToast(t('assistant.voicePermissionError'), 'error');
+      }
     }
   };
 
@@ -236,6 +249,13 @@ export const AssistantPage = () => {
           </div>
         )}
 
+        {isSpeaking && (
+          <div className="flex items-center gap-2 text-xs font-bold text-brand-800 px-2">
+            <Volume2 className="w-4 h-4 animate-pulse" />
+            <span>{t('assistant.listenAudio')}</span>
+          </div>
+        )}
+
         <div ref={chatBottomRef} />
       </div>
 
@@ -260,8 +280,8 @@ export const AssistantPage = () => {
             type="text"
             value={inputPrompt}
             onChange={(e) => setInputPrompt(e.target.value)}
-            placeholder={isListening ? t('assistant.listening') : t('assistant.inputPlaceholder')}
-            disabled={isAnalyzing}
+            placeholder={isListening ? t('assistant.listening') : isSpeaking ? t('assistant.listenAudio') : t('assistant.inputPlaceholder')}
+            disabled={isAnalyzing || isSpeaking}
             className="flex-1 bg-slate-100 hover:bg-slate-100/80 focus:bg-white text-slate-800 text-sm sm:text-base px-4 py-3 rounded-2xl border border-transparent focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none transition-all touch-target"
           />
 

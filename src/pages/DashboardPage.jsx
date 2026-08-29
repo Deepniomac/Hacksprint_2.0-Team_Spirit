@@ -28,6 +28,7 @@ import reportsService from '../services/reportsService';
 import healthcareService from '../services/healthcareService';
 import appointmentsService from '../services/appointmentsService';
 import remindersService from '../services/remindersService';
+import journeyService from '../services/journeyService';
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
@@ -40,17 +41,19 @@ export const DashboardPage = () => {
   const [upcomingAppointment, setUpcomingAppointment] = useState(null);
   const [pendingReminders, setPendingReminders] = useState([]);
   const [nearbyFacilities, setNearbyFacilities] = useState([]);
+  const [journeyEvents, setJourneyEvents] = useState([]);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      const [reports, appointments, reminders, facilities] = await Promise.all([
+      const [reports, appointments, reminders, facilities, timeline] = await Promise.all([
         reportsService.list(),
         appointmentsService.list(),
         remindersService.list(),
-        healthcareService.getNearby({ category: 'all' })
+        healthcareService.getNearby({ category: 'all' }),
+        journeyService.list(),
       ]);
 
       setRecentReport(reports[0] || null);
@@ -58,6 +61,7 @@ export const DashboardPage = () => {
       setUpcomingAppointment(upcoming || null);
       setPendingReminders(reminders.filter(r => !r.isTaken));
       setNearbyFacilities(facilities.slice(0, 3)); // Real nearby OSM facilities
+      setJourneyEvents(timeline.slice(0, 5));
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
       setError(t('common.error'));
@@ -341,6 +345,25 @@ export const DashboardPage = () => {
 
         </div>
       </div>
+
+      <Card className="p-5 bg-white">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 className="font-bold text-slate-900">Health journey</h3>
+            <p className="text-xs text-slate-500">Your recent reports, visits and reminders.</p>
+          </div>
+        </div>
+        {journeyEvents.length ? (
+          <div className="space-y-2">
+            {journeyEvents.map((event) => (
+              <button key={event.id} onClick={() => navigate(event.path)} className="w-full flex items-center justify-between gap-3 rounded-xl bg-slate-50 hover:bg-brand-50 p-3 text-left transition-colors">
+                <span className="text-sm font-semibold text-slate-800">{event.title}</span>
+                <span className="text-xs text-slate-500 whitespace-nowrap">{new Date(event.date).toLocaleDateString()}</span>
+              </button>
+            ))}
+          </div>
+        ) : <p className="text-sm text-slate-500">Your health journey will appear here as you add records, visits or reminders.</p>}
+      </Card>
 
       {/* Nearby Real Healthcare Facilities Preview */}
       <div>

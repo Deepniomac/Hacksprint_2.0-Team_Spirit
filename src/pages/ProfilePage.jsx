@@ -15,7 +15,6 @@ import Button from '../components/common/Button';
 import Card, { CardHeader, CardBody, CardFooter } from '../components/common/Card';
 import { useLanguage } from '../context/LanguageContext';
 import { useUser } from '../context/UserContext';
-import { profileService } from '../services/profileService';
 
 export const ProfilePage = () => {
   const { t, language, setLanguage } = useLanguage();
@@ -49,10 +48,9 @@ export const ProfilePage = () => {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await profileService.update(formData);
-      updateProfile(formData);
-      if (formData.preferredLanguage && formData.preferredLanguage !== language) {
-        setLanguage(formData.preferredLanguage);
+      const saved = await updateProfile(formData);
+      if (saved.preferredLanguage && saved.preferredLanguage !== language) {
+        setLanguage(saved.preferredLanguage);
       }
       showToast(t('profile.savedSuccess'));
     } catch (err) {

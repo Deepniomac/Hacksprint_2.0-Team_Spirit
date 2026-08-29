@@ -51,6 +51,7 @@ export const FacilityCard = ({ facility, onSelectOnMap }) => {
               {facility.name}
             </h3>
             <p className="text-xs text-slate-500 font-medium">{facility.type}</p>
+            {facility.dataSource === 'seeded-demo' && <p className="mt-1 text-[10px] font-bold text-amber-800">DEMO FACILITY — confirm before travel</p>}
           </div>
 
           <div className="text-right flex-shrink-0">

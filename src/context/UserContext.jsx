@@ -1,22 +1,56 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import storageService from '../services/storageService';
+import { useAuth } from './AuthContext';
+import authService from '../services/authService';
 
 const UserContext = createContext();
 
+const EMPTY_PROFILE = {
+  name: '',
+  age: '',
+  gender: '',
+  village: '',
+  district: '',
+  phone: '',
+  preferredLanguage: 'en',
+  bloodGroup: '',
+  chronicConditions: '',
+  allergies: '',
+  emergencyContact: {
+    name: '',
+    phone: '',
+    relation: ''
+  }
+};
+
 export const UserProvider = ({ children }) => {
-  const [profile, setProfile] = useState(() => storageService.getProfile());
+  const { isAuthenticated, profile: authProfile } = useAuth();
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [toastMessage, setToastMessage] = useState(null);
 
   useEffect(() => {
-    storageService.saveProfile(profile);
-  }, [profile]);
+    if (isAuthenticated && authProfile) {
+      setProfile(authProfile);
+    } else if (!isAuthenticated) {
+      setProfile(EMPTY_PROFILE);
+    }
+  }, [isAuthenticated, authProfile]);
 
-  const updateProfile = (updatedFields) => {
-    setProfile(prev => {
-      const updated = { ...prev, ...updatedFields };
-      storageService.saveProfile(updated);
-      return updated;
-    });
+  const updateProfile = async (updatedFields) => {
+    const merged = {
+      ...profile,
+      ...updatedFields,
+      emergencyContact: {
+        ...profile.emergencyContact,
+        ...(updatedFields.emergencyContact || {}),
+      },
+    };
+    if (isAuthenticated) {
+      const saved = await authService.updateProfile(merged);
+      setProfile(saved);
+      return saved;
+    }
+    setProfile(merged);
+    return merged;
   };
 
   const showToast = (message, type = 'success') => {

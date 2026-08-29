@@ -25,7 +25,7 @@ import reportsService from '../services/reportsService';
 
 export const RecordsPage = () => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { showToast } = useUser();
 
   const [records, setRecords] = useState([]);
@@ -67,7 +67,7 @@ export const RecordsPage = () => {
 
     setIsUploading(true);
     try {
-      const newReport = await reportsService.upload(file);
+      const newReport = await reportsService.upload(file, language);
       showToast(t('records.uploadSuccess'));
       await fetchRecords();
       navigate(`/records/${newReport.id}`);

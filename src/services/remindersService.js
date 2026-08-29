@@ -1,43 +1,36 @@
-import storageService from './storageService';
-
-const delay = (ms = 250) => new Promise(resolve => setTimeout(resolve, ms));
+import apiClient from './apiClient';
 
 export const remindersService = {
-  /**
-   * List all stored medicine reminders
-   * // TODO: replace with backend API call: return axios.get('/api/reminders');
-   */
   async list() {
-    await delay(150);
-    return storageService.getReminders();
+    const { data } = await apiClient.get('/reminders/');
+    const today = new Date().toISOString().split('T')[0];
+    return data.map((rem) => {
+      if (rem.lastTakenDate !== today) {
+        return { ...rem, isTaken: false, takenAt: null };
+      }
+      return rem;
+    });
   },
 
-  /**
-   * Add a new medicine reminder
-   * // TODO: replace with backend API call: return axios.post('/api/reminders', reminderData);
-   */
   async create(reminderData) {
-    await delay(250);
-    return storageService.addReminder(reminderData);
+    const payload = {
+      ...reminderData,
+      notes: reminderData.instructions || reminderData.notes || '',
+      frequency: reminderData.period || reminderData.frequency || '',
+      isTaken: false,
+    };
+    const { data } = await apiClient.post('/reminders/', payload);
+    return data;
   },
 
-  /**
-   * Toggle taken status for today
-   * // TODO: replace with backend API call: return axios.patch(`/api/reminders/${id}/toggle-taken`);
-   */
   async toggleTaken(id) {
-    await delay(150);
-    return storageService.toggleReminderTaken(id);
+    const { data } = await apiClient.patch(`/reminders/${id}/toggle-taken/`);
+    return data;
   },
 
-  /**
-   * Delete reminder
-   * // TODO: replace with backend API call: return axios.delete(`/api/reminders/${id}`);
-   */
   async delete(id) {
-    await delay(200);
-    return storageService.deleteReminder(id);
-  }
+    await apiClient.delete(`/reminders/${id}/`);
+  },
 };
 
 export default remindersService;

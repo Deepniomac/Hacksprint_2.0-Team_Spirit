@@ -36,6 +36,9 @@ export const FindCarePage = () => {
   const [error, setError] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [careConcern, setCareConcern] = useState('');
+  const [careNavigation, setCareNavigation] = useState(null);
+  const [isNavigatingCare, setIsNavigatingCare] = useState(false);
 
   const categories = [
     { id: 'all', label: t('findCare.all') },
@@ -86,6 +89,21 @@ export const FindCarePage = () => {
       showToast(t('findCare.gpsFallback'));
     } finally {
       setIsLocating(false);
+    }
+  };
+
+  const handleCareNavigation = async (event) => {
+    event.preventDefault();
+    if (!careConcern.trim()) return;
+    setIsNavigatingCare(true);
+    try {
+      const guidance = await healthcareService.navigateCare(careConcern);
+      setCareNavigation(guidance);
+      setSelectedCategory(guidance.category);
+    } catch (err) {
+      showToast(err.response?.data?.detail || t('common.error'), 'error');
+    } finally {
+      setIsNavigatingCare(false);
     }
   };
 
@@ -166,6 +184,14 @@ export const FindCarePage = () => {
             </Button>
           </div>
         </form>
+      </Card>
+
+      <Card className="p-4 bg-brand-50/60 border-brand-200">
+        <form onSubmit={handleCareNavigation} className="flex flex-col sm:flex-row gap-3">
+          <input value={careConcern} onChange={(event) => setCareConcern(event.target.value)} placeholder="Describe your concern to choose a suitable care type" className="flex-1 px-4 py-3 rounded-xl border border-brand-200 bg-white text-sm" />
+          <Button type="submit" variant="primary" isLoading={isNavigatingCare} disabled={!careConcern.trim()}>Find suitable care</Button>
+        </form>
+        {careNavigation && <div className="mt-3 text-sm text-slate-700"><strong>{careNavigation.resource_type}:</strong> {careNavigation.message}<p className="mt-1 text-xs text-slate-500">{careNavigation.disclaimer}</p></div>}
       </Card>
 
       {/* Category Filter Chips */}
